@@ -1,0 +1,32 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path("", views.dashboard, name="dashboard"),
+    path("aircraft/", views.aircraft_monitoring, name="aircraft_monitoring"),
+    path("aircraft/<int:pk>/", views.aircraft_detail, name="aircraft_detail"),
+    path("data/", views.data_management, name="data_management"),
+    path("data/upload/", views.upload_dataset, name="upload_dataset"),
+    path("data/generate/", views.generate_demo_data, name="generate_demo_data"),
+    path("data/<int:pk>/run-pipeline/", views.run_pipeline, name="run_pipeline"),
+    path("anomalies/", views.anomaly_detection, name="anomaly_detection"),
+    path("threats/", views.threat_intelligence, name="threat_intelligence"),
+    path("severity/", views.severity_analysis, name="severity_analysis"),
+    path("alerts/", views.alerts_list, name="alerts_list"),
+    path("alerts/<str:alert_id>/", views.alert_detail, name="alert_detail"),
+    path("alerts/<str:alert_id>/status/", views.update_alert_status, name="update_alert_status"),
+    path("incidents/", views.incidents_list, name="incidents_list"),
+    path("incidents/create/<str:alert_id>/", views.create_incident_from_alert, name="create_incident"),
+    path("incidents/<str:incident_id>/", views.incident_detail, name="incident_detail"),
+    path("incidents/<str:incident_id>/note/", views.add_incident_note, name="add_incident_note"),
+    path("incidents/<str:incident_id>/status/", views.update_incident_status, name="update_incident_status"),
+    path("recovery/", views.trajectory_recovery, name="trajectory_recovery"),
+    path("recovery/run/<int:aircraft_id>/", views.run_recovery, name="run_recovery"),
+    path("analytics/", views.analytics, name="analytics"),
+    path("reports/", views.reports, name="reports"),
+    path("reports/incident/<str:incident_id>/csv/", views.export_incident_csv, name="export_incident_csv"),
+    path("reports/incident/<str:incident_id>/pdf/", views.export_incident_pdf, name="export_incident_pdf"),
+    path("settings/", views.settings_view, name="settings"),
+    path("api/map/aircraft/", views.api_aircraft_map, name="api_aircraft_map"),
+    path("api/alerts/trend/", views.api_alert_trend, name="api_alert_trend"),
+]

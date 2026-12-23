@@ -1,0 +1,55 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Severity Distribution</div><div class="card-sub">Alert severity levels (0–5) computed by the AeroShield severity engine.</div></div></div>
+    <div class="chart-wrap"><canvas id="sevChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">How Severity Is Calculated</div><div class="card-sub">Transparent, configurable engineering heuristic (not a certified aviation safety standard).</div></div></div>
+    <div class="kv">
+      <div class="kv-row"><span>Deviation magnitude</span><strong>25%</strong></div>
+      <div class="kv-row"><span>Anomaly score</span><strong>20%</strong></div>
+      <div class="kv-row"><span>Persistence</span><strong>15%</strong></div>
+      <div class="kv-row"><span>Trajectory inconsistency</span><strong>15%</strong></div>
+      <div class="kv-row"><span>Corroborating evidence</span><strong>15%</strong></div>
+      <div class="kv-row"><span>Operational/context impact</span><strong>10%</strong></div>
+    </div>
+    <div class="notice mt-sm"><strong>Safeguards:</strong> missing/unreliable data lowers confidence and does not increase severity. Critical (Level 5) requires strong corroboration and confidence; a single unexplained observation or uncalibrated score cannot trigger it.</div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Severity Assessments</div><div class="card-sub">Per-anomaly severity outputs with reason and recommended action.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Aircraft</th><th>Event</th><th>Level</th><th>Score</th><th>Confidence</th><th>Main reason</th><th>Recommended action</th></tr></thead>
+      <tbody>
+      {% for s in assessments %}
+      <tr>
+        <td class="small">{{ s.anomaly_event.observation.timestamp }}</td>
+        <td class="mono">{{ s.anomaly_event.aircraft.icao24 }}</td>
+        <td class="small">{{ s.anomaly_event.get_classification_display }}</td>
+        <td><span class="badge sev-{{ s.severity_level }}">{{ s.severity_label }}</span></td>
+        <td>{{ s.severity_score }}</td>
+        <td>{{ s.confidence }}</td>
+        <td class="small">{{ s.main_reason }}</td>
+        <td class="small muted">{{ s.recommended_action|truncatechars:120 }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="8" class="muted">No severity assessments yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const dist = {{ dist_json|safe }};
+  const order = ["CRITICAL","HIGH","MEDIUM","LOW","INFORMATIONAL","NORMAL"];
+  const map = {};
+  dist.forEach(d => map[d.severity_label] = d.count);
+  const labels = order.filter(l => map[l] !== undefined);
+  const values = labels.map(l => map[l]);
+  makeBar('sevChart', labels.length?labels:['No data'], values.length?values:[0], '#f2cc60');
+</script>
+{% endblock %}

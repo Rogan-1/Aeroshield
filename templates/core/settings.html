@@ -1,0 +1,50 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Active Model</div><div class="card-sub">Current model used for detection.</div></div></div>
+    {% if active_model %}
+    <div class="kv">
+      <div class="kv-row"><span>Name</span><strong>{{ active_model.name }}</strong></div>
+      <div class="kv-row"><span>Version</span><strong class="mono">{{ active_model.version }}</strong></div>
+      <div class="kv-row"><span>Algorithm</span><strong>{{ active_model.algorithm }}</strong></div>
+      <div class="kv-row"><span>Training rows</span><strong>{{ active_model.metrics.train_rows|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Artifact</span><strong class="small mono">{{ active_model.artifact_path|truncatechars:60 }}</strong></div>
+    </div>
+    {% else %}
+    <p class="muted">No active model. Run the pipeline on a dataset to train one.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Security & Scope</div><div class="card-sub">Built-in safeguards and system boundaries.</div></div></div>
+    <div class="notice"><strong>AeroShield controls (implemented):</strong>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; line-height:1.7;">{% for x in aeroshield_controls %}<li>{{ x }}</li>{% endfor %}</ul>
+    </div>
+    <div class="notice mt-sm" style="background:rgba(242,204,96,.06); border-color:rgba(242,204,96,.2);"><strong>External/operator recommendations:</strong>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; line-height:1.7;">{% for x in external_recommendations %}<li>{{ x }}</li>{% endfor %}</ul>
+    </div>
+    <p class="muted small mt-sm">No connection to operational ATC systems. No automatic route/command actions. Synthetic data is labeled. Original observations are never overwritten by recovery.</p>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Model History</div><div class="card-sub">Previously trained models.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Version</th><th>Algorithm</th><th>Active</th><th>Created</th><th>Metrics</th></tr></thead>
+      <tbody>
+      {% for m in models %}
+      <tr>
+        <td>{{ m.name }}</td>
+        <td class="mono small">{{ m.version }}</td>
+        <td>{{ m.algorithm }}</td>
+        <td>{% if m.is_active %}<span class="badge sev-0">Yes</span>{% else %}<span class="muted">No</span>{% endif %}</td>
+        <td class="small">{{ m.created_at }}</td>
+        <td class="small muted">train_rows={{ m.metrics.train_rows|default:"-" }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="muted">No models.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

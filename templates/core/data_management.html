@@ -1,0 +1,78 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Upload ADS-B Dataset</div><div class="card-sub">Supported: CSV/JSON. Data is validated before ingestion. Invalid rows are flagged, not treated as attacks.</div></div></div>
+    <form method="post" action="{% url 'upload_dataset' %}" enctype="multipart/form-data" class="form">
+      {% csrf_token %}
+      <label class="label">Dataset file (CSV/JSON, max {{ max_upload_mb }} MB)</label>
+      <input class="input" type="file" name="dataset_file" accept=".csv,.json" required>
+      <label class="label">Dataset name</label>
+      <input class="input" type="text" name="name" placeholder="e.g. OpenSky sample / Simulated scenario">
+      <label class="label">Original source</label>
+      <input class="input" type="text" name="original_source" placeholder="e.g. OpenSky Network export / locally generated synthetic" required>
+      <label class="label">Source URL (optional)</label>
+      <input class="input" type="url" name="source_url" placeholder="https://...">
+      <label class="label">Kind</label>
+      <select class="input" name="kind">
+        <option value="simulated">Simulated</option>
+        <option value="real">Real</option>
+        <option value="mixed">Mixed</option>
+      </select>
+      <label class="label">Description</label>
+      <textarea class="input" name="description" rows="3" placeholder="What this dataset contains, fields, scenario..."></textarea>
+      <label class="label">License / notes</label>
+      <input class="input" type="text" name="license_notes" placeholder="License or usage note">
+      <label class="check"><input type="checkbox" name="attack_labels_synthetic"> Contains synthetic attack labels</label>
+      <label class="check"><input type="checkbox" name="attack_labels_original"> Contains original/source attack labels</label>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Upload & Validate</button></div>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Offline Demo Dataset</div><div class="card-sub">Generate a local synthetic ADS-B dataset for demonstration (no internet, no real infrastructure).</div></div></div>
+    <div class="notice">
+      <strong>Demo mode.</strong> Generates synthetic ADS-B-like observations including normal tracks and labeled simulated anomalies (spoofing-like jump, replay-like repetition, injection-like erratic track, data-interruption gap, modification-like field inconsistency). These are <strong>not real aviation incidents</strong>.
+    </div>
+    <form method="post" action="{% url 'generate_demo_data' %}" class="mt">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">Generate Synthetic Demo Dataset</button>
+    </form>
+    <div class="divider"></div>
+    <div class="card-title small">Pipeline steps (per dataset)</div>
+    <ol class="muted small" style="line-height:1.8; padding-left:18px;">
+      <li>Import + validate (schema, timestamps, ranges, duplicates)</li>
+      <li>Extract movement/temporal features</li>
+      <li>Train/load Isolation Forest baseline (normal-behavior model)</li>
+      <li>Detect anomalies + classify threat type (evidence-based)</li>
+      <li>Assess severity (0-100) + generate explainable alerts</li>
+    </ol>
+    <p class="muted small">Use the "Run Pipeline" action on a dataset row below. Runs locally on CPU.</p>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Datasets</div><div class="card-sub">Ingested datasets with provenance. Statistics on dashboards are computed from database records.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Name</th><th>Kind</th><th>Source</th><th>Rows</th><th>Labels</th><th>Created</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for d in datasets %}
+        <tr>
+          <td><strong>{{ d.name }}</strong><div class="muted small">{{ d.file_name }}</div></td>
+          <td><span class="badge">{{ d.get_kind_display }}</span></td>
+          <td class="small">{{ d.original_source }}{% if d.source_url %}<div><a class="link" href="{{ d.source_url }}" target="_blank" rel="noopener">source</a></div>{% endif %}</td>
+          <td>{{ d.row_count }}</td>
+          <td class="small">{% if d.attack_labels_original %}<span class="badge sev-2">original</span>{% endif %} {% if d.attack_labels_synthetic %}<span class="badge sev-3">synthetic</span>{% endif %} {% if not d.attack_labels_original and not d.attack_labels_synthetic %}<span class="muted">none</span>{% endif %}</td>
+          <td class="small">{{ d.created_at }}</td>
+          <td>
+            <form method="post" action="{% url 'run_pipeline' d.id %}">{% csrf_token %}<button class="btn btn-small btn-secondary" type="submit">Run Pipeline</button></form>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="muted">No datasets yet. Generate the demo dataset or upload a CSV/JSON file.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

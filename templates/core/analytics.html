@@ -1,0 +1,61 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-4">
+  <div class="card stat-card"><div class="stat-label">Observations</div><div class="stat-value">{{ total_obs }}</div><div class="stat-meta">Total stored ADS-B records</div></div>
+  <div class="card stat-card"><div class="stat-label">Aircraft</div><div class="stat-value">{{ total_aircraft }}</div><div class="stat-meta">Unique aircraft</div></div>
+  <div class="card stat-card"><div class="stat-label">Anomalies</div><div class="stat-value warn">{{ total_anomalies }}</div><div class="stat-meta">Flagged events</div></div>
+  <div class="card stat-card"><div class="stat-label">Alerts</div><div class="stat-value high">{{ total_alerts }}</div><div class="stat-meta">Generated alerts</div></div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Alert Trend</div><div class="card-sub">Alerts by creation day (DB)</div></div></div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Anomaly Class Distribution</div><div class="card-sub">Detected classifications</div></div></div>
+    <div class="chart-wrap"><canvas id="classChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Datasets</div><div class="card-sub">Ingested data sources and provenance</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Kind</th><th>Rows</th><th>Labels</th></tr></thead>
+        <tbody>
+        {% for d in datasets %}
+        <tr><td>{{ d.name }}</td><td>{{ d.get_kind_display }}</td><td>{{ d.row_count }}</td><td>{% if d.attack_labels_synthetic %}synthetic{% elif d.attack_labels_original %}original{% else %}none{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="4" class="muted">No datasets.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Model Versions</div><div class="card-sub">Trained model artifacts</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name</th><th>Version</th><th>Algorithm</th><th>Active</th><th>Train Rows</th></tr></thead>
+        <tbody>
+        {% for m in models %}
+        <tr>
+          <td>{{ m.name }}</td><td class="mono small">{{ m.version }}</td><td>{{ m.algorithm }}</td>
+          <td>{% if m.is_active %}<span class="badge sev-0">Active</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+          <td>{{ m.metrics.train_rows|default:"-" }}</td>
+        </tr>
+        {% empty %}<tr><td colspan="5" class="muted">No models trained yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const trend = {{ trend_json|safe }};
+  makeLine('trendChart', trend.map(x=>x.day), trend.map(x=>x.count), '#45d7ff');
+  const cls = {{ class_dist_json|safe }};
+  makeBar('classChart', cls.map(x=>x.classification), cls.map(x=>x.count), '#58a6ff');
+</script>
+{% endblock %}

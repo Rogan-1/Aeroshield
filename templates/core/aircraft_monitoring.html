@@ -1,0 +1,45 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div><div class="card-title">Aircraft Surveillance Map</div><div class="card-sub">Last known positions from ingested ADS-B observations. Not live ATC traffic. Simulated datasets are labeled in Data Management.</div></div>
+    <form method="get" class="inline-form">
+      <input class="input" type="text" name="q" value="{{ q }}" placeholder="Search ICAO24 / callsign">
+      <button class="btn btn-secondary" type="submit">Search</button>
+    </form>
+  </div>
+  <div id="map" class="map"></div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Aircraft Tracks</div><div class="card-sub">Select an aircraft for trajectory, alerts, and evidence.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>ICAO24</th><th>Callsign</th><th>Last Seen (UTC)</th><th>Position</th><th>Alt</th><th>Speed</th><th>Alerts</th><th>Anomalies</th><th></th></tr></thead>
+      <tbody>
+      {% for a in aircraft %}
+        <tr>
+          <td><span class="mono">{{ a.icao24 }}</span></td>
+          <td>{{ a.callsign|default:"-" }}</td>
+          <td>{{ a.last_seen|default:"-" }}</td>
+          <td class="mono">{% if a.last_latitude %}{{ a.last_latitude|floatformat:4 }}, {{ a.last_longitude|floatformat:4 }}{% else %}-{% endif %}</td>
+          <td>{{ a.last_altitude|default:"-" }}</td>
+          <td>{{ a.last_velocity|default:"-" }}</td>
+          <td>{% if a.alert_count %}<span class="badge sev-4">{{ a.alert_count }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+          <td>{% if a.anomaly_count %}<span class="badge sev-3">{{ a.anomaly_count }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+          <td><a class="btn btn-small btn-secondary" href="{% url 'aircraft_detail' a.id %}">Investigate</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9" class="muted">No aircraft loaded. Import a dataset in ADS-B Data.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const points = {{ map_points_json|safe }};
+  initMap('map', points);
+</script>
+{% endblock %}

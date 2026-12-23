@@ -1,0 +1,81 @@
+﻿{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title|default:"AEROSHIELD" }} | AEROSHIELD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+  <link rel="stylesheet" href="{% static 'css/aeroshield.css' %}">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">AS</div>
+      <div>
+        <div class="brand-name">AEROSHIELD</div>
+        <div class="brand-sub">Aviation Cyber Defense</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon">◎</span>Overview</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'aircraft_monitoring' or request.resolver_match.url_name == 'aircraft_detail' %}active{% endif %}" href="{% url 'aircraft_monitoring' %}"><span class="nav-icon">✈</span>Aircraft Monitoring</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'data_management' %}active{% endif %}" href="{% url 'data_management' %}"><span class="nav-icon">⇪</span>ADS-B Data</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'anomaly_detection' %}active{% endif %}" href="{% url 'anomaly_detection' %}"><span class="nav-icon">◈</span>Anomaly Detection</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'threat_intelligence' %}active{% endif %}" href="{% url 'threat_intelligence' %}"><span class="nav-icon">⚠</span>Threat Intelligence</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'severity_analysis' %}active{% endif %}" href="{% url 'severity_analysis' %}"><span class="nav-icon">◔</span>Severity Analysis</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'alerts_list' or request.resolver_match.url_name == 'alert_detail' %}active{% endif %}" href="{% url 'alerts_list' %}"><span class="nav-icon">🔔</span>Security Alerts</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'incidents_list' or request.resolver_match.url_name == 'incident_detail' %}active{% endif %}" href="{% url 'incidents_list' %}"><span class="nav-icon">📁</span>Incident Management</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'trajectory_recovery' %}active{% endif %}" href="{% url 'trajectory_recovery' %}"><span class="nav-icon">⟲</span>Trajectory Recovery</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}" href="{% url 'analytics' %}"><span class="nav-icon">▤</span>Analytics</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'reports' %}active{% endif %}" href="{% url 'reports' %}"><span class="nav-icon">📄</span>Reports</a>
+      <a class="nav-link {% if request.resolver_match.url_name == 'settings' %}active{% endif %}" href="{% url 'settings' %}"><span class="nav-icon">⚙</span>Settings</a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="user-chip">
+        <div class="user-dot"></div>
+        <div>
+          <div class="user-name">{{ request.user.username }}</div>
+          <div class="user-role">Analyst Session</div>
+        </div>
+      </div>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-ghost btn-small" type="submit">Sign out</button></form>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <div class="page-kicker">AEROSHIELD / ADS-B SECURITY MONITORING</div>
+        <h1 class="page-title">{{ page_title|default:"Dashboard" }}</h1>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill"><span class="pulse"></span>Monitoring Console</div>
+        <div class="muted small">{{ request.user.username }} · UTC {{ now|default:"" }}</div>
+      </div>
+    </header>
+    <div class="content">
+      {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+          <div class="msg msg-{{ message.tags }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+    <footer class="footer">
+      <span>AeroShield prototype — decision support only. Not connected to operational ATC systems. No automatic operational actions.</span>
+      <span class="muted">Simulated data must be labeled as simulated.</span>
+    </footer>
+  </main>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/aeroshield.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

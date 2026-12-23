@@ -1,0 +1,12 @@
+﻿Django>=5.0,<7.0
+pandas>=2.0
+numpy>=1.26
+scikit-learn>=1.4
+joblib>=1.3
+plotly>=5.0
+# Optional (PDF report export; system falls back to printable HTML if absent):
+# reportlab>=4.0
+# Optional (Parquet ingestion):
+# pyarrow>=14.0
+# Optional (MySQL deployment):
+# mysqlclient>=2.2

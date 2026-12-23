@@ -1,0 +1,40 @@
+﻿{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in | AEROSHIELD</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/aeroshield.css' %}">
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="card login-card">
+      <div class="login-brand">
+        <div class="brand-mark">AS</div>
+        <div>
+          <div class="brand-name">AEROSHIELD</div>
+          <div class="brand-sub">AI-Powered Aviation Cybersecurity Monitoring</div>
+        </div>
+      </div>
+      <h1 class="login-title">Analyst Sign In</h1>
+      <p class="login-sub">Secure access to ADS-B anomaly detection, severity assessment, alerts, and incident investigation.</p>
+      {% if form.errors %}
+        <div class="msg msg-error">Invalid username or password.</div>
+      {% endif %}
+      <form method="post" class="form">
+        {% csrf_token %}
+        <label class="label">Username</label>
+        <input class="input" type="text" name="username" autofocus required>
+        <label class="label">Password</label>
+        <input class="input" type="password" name="password" required>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit" style="width:100%;">Sign in</button>
+        </div>
+      </form>
+      <p class="muted small mt-sm">Authorized personnel only. Actions are auditable. Demo: <span class="mono">admin / AeroShield@123</span> after running <span class="mono">python manage.py seed_demo</span>.</p>
+    </div>
+  </div>
+</body>
+</html>

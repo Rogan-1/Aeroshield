@@ -1,0 +1,27 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><div><div class="card-title">Incident Reports</div><div class="card-sub">Export incident reports as CSV or PDF. Reports include evidence, explanation, recommendations, and investigation status.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Incident</th><th>Aircraft</th><th>Threat</th><th>Severity</th><th>Status</th><th>Created</th><th>Exports</th></tr></thead>
+      <tbody>
+      {% for i in incidents %}
+      <tr>
+        <td><a class="link" href="{% url 'incident_detail' i.incident_id %}">{{ i.incident_id }}</a></td>
+        <td class="mono">{{ i.aircraft.icao24 }}</td>
+        <td>{{ i.alert.threat_category|default:"-" }}</td>
+        <td><span class="badge sev-{{ i.severity_level }}">{{ i.severity_label }}</span></td>
+        <td><span class="badge status-{{ i.status }}">{{ i.get_status_display }}</span></td>
+        <td class="small">{{ i.created_at }}</td>
+        <td>
+          <a class="btn btn-small btn-ghost" href="{% url 'export_incident_csv' i.incident_id %}">CSV</a>
+          <a class="btn btn-small btn-ghost" href="{% url 'export_incident_pdf' i.incident_id %}">PDF</a>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="muted">No incidents available. Create an incident from an alert.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

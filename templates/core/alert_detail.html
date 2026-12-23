@@ -1,0 +1,80 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Alert {{ alert.alert_id }}</div><div class="card-sub">{{ alert.title }}</div></div>
+      <span class="badge sev-{{ alert.severity_level }}">{{ alert.severity_label }} ({{ alert.severity_score }})</span>
+    </div>
+    <div class="kv">
+      <div class="kv-row"><span>Aircraft</span><strong><a class="link" href="{% url 'aircraft_detail' alert.aircraft.id %}">{{ alert.aircraft.icao24 }}</a> {{ alert.aircraft.callsign }}</strong></div>
+      <div class="kv-row"><span>Detection timestamp</span><strong>{{ alert.observation.timestamp }}</strong></div>
+      <div class="kv-row"><span>Threat category</span><strong>{{ alert.threat_category }}</strong></div>
+      <div class="kv-row"><span>Anomaly score</span><strong>{{ alert.anomaly_score }}</strong></div>
+      <div class="kv-row"><span>Confidence (heuristic)</span><strong>{{ alert.confidence }}</strong></div>
+      <div class="kv-row"><span>Model</span><strong>{{ alert.model_name }}</strong></div>
+      <div class="kv-row"><span>Status</span><strong><span class="badge status-{{ alert.status }}">{{ alert.get_status_display }}</span></strong></div>
+    </div>
+    <div class="divider"></div>
+    <form method="post" action="{% url 'update_alert_status' alert.alert_id %}" class="inline-form">
+      {% csrf_token %}
+      <select class="input" name="status">
+        {% for val,label in status_choices %}<option value="{{ val }}" {% if alert.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-secondary" type="submit">Update Status</button>
+    </form>
+    <form method="post" action="{% url 'create_incident' alert.alert_id %}" class="mt-sm">
+      {% csrf_token %}
+      <button class="btn btn-primary" type="submit">Create / Open Incident</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Explainable AI Output</div><div class="card-sub">Evidence-based explanation for analyst review (not a confirmed attack).</div></div></div>
+    <div class="notice">{{ alert.explanation }}</div>
+    <div class="divider"></div>
+    <div class="card-title small">Supporting Evidence</div>
+    <table class="table">
+      <tbody>
+        {% for k,v in alert.evidence.items %}
+        <tr><td class="muted">{{ k }}</td><td class="mono">{{ v }}</td></tr>
+        {% empty %}<tr><td class="muted">No evidence recorded.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Recommended Investigation / Defense</div><div class="card-sub">Defensive actions for human operators. No automatic operational action is taken.</div></div></div>
+    <p><strong>Primary action:</strong> {{ alert.recommended_action }}</p>
+    <div class="card-title small">Recommended steps</div>
+    <ul class="small" style="line-height:1.8; padding-left:18px;">
+      {% for a in recommendation.actions %}<li>{{ a }}</li>{% endfor %}
+    </ul>
+    <div class="card-title small">Operator notes</div>
+    <ul class="small" style="line-height:1.8; padding-left:18px;">
+      {% for a in recommendation.operator %}<li>{{ a }}</li>{% endfor %}
+    </ul>
+    <p class="muted small">{{ recommendation.safety_note }}</p>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Related Alerts (Same Aircraft)</div><div class="card-sub">Context for persistence/corroboration</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Alert</th><th>Threat</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for r in related %}
+          <tr>
+            <td><a class="link" href="{% url 'alert_detail' r.alert_id %}">{{ r.alert_id }}</a></td>
+            <td>{{ r.threat_category }}</td>
+            <td><span class="badge sev-{{ r.severity_level }}">{{ r.severity_label }}</span></td>
+            <td>{{ r.get_status_display }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="muted">No related alerts.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

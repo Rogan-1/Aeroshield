@@ -1,0 +1,63 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><div><div class="card-title">Threat Classification Overview</div><div class="card-sub">Evidence-based defensive classifications. Labels indicate possible/suspicious behaviour and require human review; they are not automatic confirmation of attacks.</div></div></div>
+  <div class="chart-wrap"><canvas id="threatChart"></canvas></div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Category Counts</div><div class="card-sub">From anomaly events in database</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Category</th><th>Count</th><th>Recommended defensive action</th></tr></thead>
+        <tbody>
+        {% for c in counts %}
+          <tr>
+            <td><strong>{{ c.label }}</strong></td>
+            <td>{{ c.count }}</td>
+            <td class="small">{{ c.recommendation.actions.0 }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="3" class="muted">No threat events yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Defensive Response Guidance</div><div class="card-sub">AeroShield recommendations (decision support only)</div></div></div>
+    <div class="notice"><strong>AeroShield can implement:</strong>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; line-height:1.7;">{% for x in aeroshield_controls %}<li>{{ x }}</li>{% endfor %}</ul>
+    </div>
+    <div class="notice mt-sm" style="background:rgba(242,204,96,.06); border-color:rgba(242,204,96,.2);"><strong>External/operator measures:</strong>
+      <ul class="small" style="margin:8px 0 0; padding-left:18px; line-height:1.7;">{% for x in external_recommendations %}<li>{{ x }}</li>{% endfor %}</ul>
+    </div>
+    <p class="muted small mt-sm">AeroShield must not automatically change aircraft routes, transmit operational commands, or interfere with aviation equipment.</p>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Recent Classified Events</div><div class="card-sub">Latest anomaly events with evidence</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Aircraft</th><th>Classification</th><th>Severity</th><th>Uncertainty</th></tr></thead>
+      <tbody>
+      {% for e in recent %}
+      <tr>
+        <td class="small">{{ e.observation.timestamp }}</td>
+        <td class="mono">{{ e.aircraft.icao24 }}</td>
+        <td>{{ e.get_classification_display }}</td>
+        <td>{% if e.severity %}<span class="badge sev-{{ e.severity.severity_level }}">{{ e.severity.severity_label }}</span>{% else %}-{% endif %}</td>
+        <td class="small muted">{{ e.uncertainty_note|truncatechars:120 }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">No events yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const data = {{ counts_json|safe }};
+  makeBar('threatChart', data.map(x=>x.label), data.map(x=>x.count), '#58a6ff');
+</script>
+{% endblock %}

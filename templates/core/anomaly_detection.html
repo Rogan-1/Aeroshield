@@ -1,0 +1,80 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Detection Summary</div><div class="card-sub">Model predictions and anomaly events from ingested ADS-B observations.</div></div></div>
+    <div class="kv">
+      <div class="kv-row"><span>Active model</span><strong>{% if active_model %}{{ active_model.name }} v{{ active_model.version }} ({{ active_model.algorithm }}){% else %}None{% endif %}</strong></div>
+      <div class="kv-row"><span>Training rows</span><strong>{% if active_model %}{{ active_model.metrics.train_rows|default:"-" }}{% else %}-{% endif %}</strong></div>
+      <div class="kv-row"><span>Predictions stored</span><strong>{{ predictions|length }}</strong></div>
+      <div class="kv-row"><span>Anomaly events</span><strong>{{ events|length }}</strong></div>
+    </div>
+    <div class="notice mt-sm"><strong>Interpretation:</strong> Anomaly scores are model indicators (not calibrated probabilities of attack). Threat classifications are evidence-based leads and require human review.</div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Evaluation (Labelled Dataset)</div><div class="card-sub">Computed only when a dataset contains labels (original or synthetic, as recorded in dataset metadata).</div></div></div>
+    {% if eval_result and not eval_result.error %}
+    <div class="kv">
+      <div class="kv-row"><span>Accuracy</span><strong>{{ eval_result.accuracy }}</strong></div>
+      <div class="kv-row"><span>Precision (weighted)</span><strong>{{ eval_result.precision_weighted }}</strong></div>
+      <div class="kv-row"><span>Recall (weighted)</span><strong>{{ eval_result.recall_weighted }}</strong></div>
+      <div class="kv-row"><span>F1 (weighted)</span><strong>{{ eval_result.f1_weighted }}</strong></div>
+      <div class="kv-row"><span>False positive rate</span><strong>{{ eval_result.false_positive_rate }}</strong></div>
+      <div class="kv-row"><span>False negative rate</span><strong>{{ eval_result.false_negative_rate }}</strong></div>
+      <div class="kv-row"><span>Rows evaluated</span><strong>{{ eval_result.rows }}</strong></div>
+    </div>
+    <p class="muted small mt-sm">{{ eval_result.note }}</p>
+    {% else %}
+    <p class="muted">No evaluation available yet. Generate the demo synthetic dataset (which includes labels) and run the pipeline.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Recent Anomaly Events</div><div class="card-sub">Each event includes classification, evidence, and severity assessment.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Aircraft</th><th>Classification</th><th>Anomaly Score</th><th>Severity</th><th>Confidence</th><th>Evidence (key)</th></tr></thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td class="small">{{ e.observation.timestamp }}</td>
+          <td class="mono">{{ e.aircraft.icao24 }}</td>
+          <td>{{ e.get_classification_display }}</td>
+          <td>{% if e.prediction %}{{ e.prediction.anomaly_score }}{% else %}-{% endif %}</td>
+          <td>{% if e.severity %}<span class="badge sev-{{ e.severity.severity_level }}">{{ e.severity.severity_label }} ({{ e.severity.severity_score }})</span>{% else %}-{% endif %}</td>
+          <td>{{ e.confidence }}</td>
+          <td class="small muted">jump {{ e.evidence.jump_anomaly|default:"-" }}, speed {{ e.evidence.speed_anomaly|default:"-" }}, gap {{ e.evidence.time_gap_anomaly|default:"-" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="muted">No anomaly events yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Model Predictions (Recent)</div><div class="card-sub">Per-observation model outputs.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Aircraft</th><th>Model</th><th>Score</th><th>Anomaly</th><th>Class</th><th>Confidence</th></tr></thead>
+      <tbody>
+      {% for p in predictions %}
+        <tr>
+          <td class="small">{{ p.observation.timestamp }}</td>
+          <td class="mono">{{ p.aircraft.icao24 }}</td>
+          <td class="small">{{ p.model_name }}</td>
+          <td>{{ p.anomaly_score }}</td>
+          <td>{% if p.is_anomaly %}<span class="badge sev-4">Yes</span>{% else %}<span class="badge sev-0">No</span>{% endif %}</td>
+          <td>{{ p.predicted_class }}</td>
+          <td>{{ p.confidence }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="muted">No predictions yet. Run the pipeline from ADS-B Data.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

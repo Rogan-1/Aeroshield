@@ -1,0 +1,94 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-4">
+  <div class="card stat-card small"><div class="stat-label">ICAO24</div><div class="stat-value mono" style="font-size:1.5rem">{{ aircraft.icao24 }}</div><div class="stat-meta">Callsign: {{ aircraft.callsign|default:"-" }}</div></div>
+  <div class="card stat-card small"><div class="stat-label">Observations</div><div class="stat-value">{{ aircraft.observation_count }}</div><div class="stat-meta">Stored records</div></div>
+  <div class="card stat-card small"><div class="stat-label">Alerts</div><div class="stat-value warn">{{ aircraft.alerts.count }}</div><div class="stat-meta">Generated alerts</div></div>
+  <div class="card stat-card small"><div class="stat-label">Last Seen</div><div class="stat-value" style="font-size:1rem">{{ aircraft.last_seen|default:"-" }}</div><div class="stat-meta">UTC</div></div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Trajectory</div><div class="card-sub">Historical positions from ingested observations. Red markers indicate anomaly observation points.</div></div></div>
+    <div id="trackMap" class="map"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Latest State</div><div class="card-sub">Most recent ingested observation</div></div></div>
+    <div class="kv">
+      <div class="kv-row"><span>Latitude</span><strong>{{ aircraft.last_latitude|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Longitude</span><strong>{{ aircraft.last_longitude|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Altitude</span><strong>{{ aircraft.last_altitude|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Velocity</span><strong>{{ aircraft.last_velocity|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Heading</span><strong>{{ aircraft.last_heading|default:"-" }}</strong></div>
+      <div class="kv-row"><span>First seen</span><strong>{{ aircraft.first_seen|default:"-" }}</strong></div>
+    </div>
+    <div class="notice mt-sm"><strong>Investigation note:</strong> Anomalies are indicators for human review. Confirm with independent surveillance/context before treating as a real incident.</div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Anomaly Events</div><div class="card-sub">Detection and severity evidence</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Classification</th><th>Severity</th><th>Confidence</th></tr></thead>
+        <tbody>
+        {% for ev in anomalies %}
+          <tr>
+            <td>{{ ev.observation.timestamp }}</td>
+            <td>{{ ev.get_classification_display }}</td>
+            <td>{% if ev.severity %}<span class="badge sev-{{ ev.severity.severity_level }}">{{ ev.severity.severity_label }} ({{ ev.severity.severity_score }})</span>{% else %}-{% endif %}</td>
+            <td>{{ ev.confidence }}</td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="muted">No anomaly events for this aircraft.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Alerts</div><div class="card-sub">Generated security alerts</div></div></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Alert</th><th>Threat</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for a in alerts %}
+          <tr>
+            <td><a class="link" href="{% url 'alert_detail' a.alert_id %}">{{ a.alert_id }}</a></td>
+            <td>{{ a.threat_category }}</td>
+            <td><span class="badge sev-{{ a.severity_level }}">{{ a.severity_label }}</span></td>
+            <td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="muted">No alerts for this aircraft.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Recent Observations</div><div class="card-sub">Raw ingested ADS-B observations (original data preserved)</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Timestamp (UTC)</th><th>Lat</th><th>Lon</th><th>Alt</th><th>Velocity</th><th>Heading</th><th>VR</th><th>Quality</th><th>Simulated Attack</th></tr></thead>
+      <tbody>
+      {% for o in observations %}
+        <tr>
+          <td class="mono">{{ o.timestamp }}</td>
+          <td>{{ o.latitude }}</td><td>{{ o.longitude }}</td><td>{{ o.baro_altitude }}</td>
+          <td>{{ o.velocity }}</td><td>{{ o.heading }}</td><td>{{ o.vertical_rate }}</td>
+          <td><span class="badge q-{{ o.data_quality_flag }}">{{ o.data_quality_flag }}</span></td>
+          <td>{% if o.is_simulated_attack %}<span class="badge sev-3">{{ o.simulated_attack_type }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="muted">No observations.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const track = {{ track_json|safe }};
+  const anomalies = {{ anomaly_points_json|safe }};
+  initTrackMap('trackMap', track, anomalies);
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><div><div class="card-title">Trajectory Recovery (Prototype)</div><div class="card-sub">NARX-inspired simplified baseline (lag-based MLPRegressor) for reconstructing suspicious/missing points for analyst comparison. Original observations are never overwritten. Reconstructed values are not verified truth.</div></div></div>
+  <div class="notice"><strong>Safety constraint:</strong> Recovery runs on stored/ingested data only. It does not transmit data to aircraft, does not modify original ADS-B observations, and is not used as verified surveillance truth.</div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Run Recovery</div><div class="card-sub">Select an aircraft with enough observations (>=10). The prototype trains on that aircraft's track and stores reconstructed comparison points.</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Aircraft</th><th>Callsign</th><th>Observations</th><th>Existing Recovery Records</th><th>Action</th></tr></thead>
+      <tbody>
+      {% for a in aircraft %}
+      <tr>
+        <td class="mono">{{ a.icao24 }}</td>
+        <td>{{ a.callsign|default:"-" }}</td>
+        <td>{{ a.obs_count }}</td>
+        <td>{{ a.recovery_count }}</td>
+        <td>
+          <form method="post" action="{% url 'run_recovery' a.id %}">{% csrf_token %}<button class="btn btn-small btn-secondary" type="submit" {% if a.obs_count < 10 %}disabled{% endif %}>Run Recovery</button></form>
+        </td>
+      </tr>
+      {% empty %}<tr><td colspan="5" class="muted">No aircraft available.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Recovery Records</div><div class="card-sub">Original vs reconstructed values (original preserved).</div></div></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Aircraft</th><th>Method</th><th>Original (lat,lon,alt)</th><th>Reconstructed (lat,lon,alt)</th><th>Confidence</th><th>Applied?</th></tr></thead>
+      <tbody>
+      {% for r in recoveries %}
+      <tr>
+        <td class="small">{{ r.created_at }}</td>
+        <td class="mono">{{ r.aircraft.icao24 }}</td>
+        <td class="small">{{ r.method|truncatechars:50 }}</td>
+        <td class="small mono">{{ r.original_values.latitude }}, {{ r.original_values.longitude }}, {{ r.original_values.baro_altitude }}</td>
+        <td class="small mono">{{ r.reconstructed_values.latitude }}, {{ r.reconstructed_values.longitude }}, {{ r.reconstructed_values.baro_altitude }}</td>
+        <td>{{ r.confidence }}</td>
+        <td>{% if r.is_applied %}<span class="badge sev-4">Yes</span>{% else %}<span class="badge sev-0">No (preserved)</span>{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="7" class="muted">No recovery records yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

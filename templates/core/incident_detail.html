@@ -1,0 +1,62 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Incident {{ incident.incident_id }}</div><div class="card-sub">{{ incident.title }}</div></div><span class="badge sev-{{ incident.severity_level }}">{{ incident.severity_label }}</span></div>
+    <div class="kv">
+      <div class="kv-row"><span>Aircraft</span><strong><a class="link" href="{% url 'aircraft_detail' incident.aircraft.id %}">{{ incident.aircraft.icao24 }}</a></strong></div>
+      <div class="kv-row"><span>Status</span><strong><span class="badge status-{{ incident.status }}">{{ incident.get_status_display }}</span></strong></div>
+      <div class="kv-row"><span>Opened by</span><strong>{{ incident.opened_by|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Assigned to</span><strong>{{ incident.assigned_to|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Created</span><strong>{{ incident.created_at }}</strong></div>
+      <div class="kv-row"><span>Closed</span><strong>{{ incident.closed_at|default:"-" }}</strong></div>
+      <div class="kv-row"><span>Source alert</span><strong>{% if incident.alert %}<a class="link" href="{% url 'alert_detail' incident.alert.alert_id %}">{{ incident.alert.alert_id }}</a>{% else %}-{% endif %}</strong></div>
+    </div>
+    <div class="divider"></div>
+    <form method="post" action="{% url 'update_incident_status' incident.incident_id %}" class="inline-form">
+      {% csrf_token %}
+      <select class="input" name="status">
+        {% for val,label in status_choices %}<option value="{{ val }}" {% if incident.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-secondary" type="submit">Update Status</button>
+    </form>
+    <div class="mt-sm" style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-ghost btn-small" href="{% url 'export_incident_csv' incident.incident_id %}">Export CSV</a>
+      <a class="btn btn-ghost btn-small" href="{% url 'export_incident_pdf' incident.incident_id %}">Export PDF</a>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Summary & Recommendations</div><div class="card-sub">Incident summary and defensive guidance</div></div></div>
+    <div class="card-title small">Summary</div>
+    <p class="small" style="line-height:1.7;">{{ incident.summary|default:"-" }}</p>
+    <div class="card-title small">Preventive recommendations</div>
+    <pre class="small muted" style="white-space:pre-wrap; font-family:inherit; margin:0; line-height:1.7;">{{ incident.preventive_recommendations|default:"-" }}</pre>
+    {% if incident.alert %}
+    <div class="divider"></div>
+    <div class="card-title small">Alert evidence (excerpt)</div>
+    <p class="small muted" style="line-height:1.7;">{{ incident.alert.explanation|truncatechars:500 }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-header"><div><div class="card-title">Investigation Notes</div><div class="card-sub">Human analyst notes (audit-friendly).</div></div></div>
+  <form method="post" action="{% url 'add_incident_note' incident.incident_id %}" class="form">
+    {% csrf_token %}
+    <label class="label">Add note</label>
+    <textarea class="input" name="note" rows="3" placeholder="Record investigation observations, evidence checks, or actions taken..." required></textarea>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Add Note</button></div>
+  </form>
+  <div class="divider"></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Time</th><th>Author</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for n in notes %}
+      <tr><td class="small">{{ n.created_at }}</td><td>{{ n.author|default:"-" }}</td><td class="small">{{ n.note }}</td></tr>
+      {% empty %}<tr><td colspan="3" class="muted">No notes yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

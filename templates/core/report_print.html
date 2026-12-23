@@ -1,0 +1,19 @@
+﻿<!doctype html><html><head><meta charset="utf-8"><title>Incident Report</title>
+<style>body{font-family:Arial,sans-serif;margin:28px;color:#111} h1{margin-bottom:4px} table{border-collapse:collapse;width:100%;margin:12px 0} td,th{border:1px solid #ccc;padding:8px;vertical-align:top} .muted{color:#555} pre{white-space:pre-wrap}</style>
+</head><body>
+<h1>AEROSHIELD Security Incident Report</h1>
+<p class="muted">Decision-support prototype output. Human review required.</p>
+<table>
+<tr><th>Incident</th><td>{{ row.incident_id }}</td></tr>
+<tr><th>Aircraft</th><td>{{ row.aircraft_icao24 }} ({{ row.aircraft_callsign }})</td></tr>
+<tr><th>Detection timestamp</th><td>{{ row.detection_timestamp }}</td></tr>
+<tr><th>Threat category</th><td>{{ row.threat_category }}</td></tr>
+<tr><th>Severity</th><td>{{ row.severity_level }} (score {{ row.severity_score }})</td></tr>
+<tr><th>Anomaly score</th><td>{{ row.anomaly_score }}</td></tr>
+<tr><th>Explanation</th><td>{{ row.explanation }}</td></tr>
+<tr><th>Evidence</th><td><pre>{{ row.supporting_evidence }}</pre></td></tr>
+<tr><th>Recommended preventive measures</th><td><pre>{{ row.recommended_preventive_measures }}</pre></td></tr>
+<tr><th>Investigation notes</th><td>{{ row.investigation_notes }}</td></tr>
+<tr><th>Final status</th><td>{{ row.final_status }}</td></tr>
+</table>
+</body></html>

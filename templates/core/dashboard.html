@@ -1,0 +1,78 @@
+﻿{% extends "core/base.html" %}
+{% block content %}
+<div class="grid grid-4">
+  <div class="card stat-card"><div class="stat-label">Aircraft Observations</div><div class="stat-value">{{ obs_count }}</div><div class="stat-meta">Total ADS-B records processed</div></div>
+  <div class="card stat-card"><div class="stat-label">Unique Aircraft</div><div class="stat-value">{{ aircraft_count }}</div><div class="stat-meta">Distinct ICAO24 identifiers</div></div>
+  <div class="card stat-card"><div class="stat-label">Security Alerts</div><div class="stat-value warn">{{ alert_count }}</div><div class="stat-meta">{{ unreviewed }} unreviewed</div></div>
+  <div class="card stat-card"><div class="stat-label">Normal Observations</div><div class="stat-value good">{{ normal_count }}</div><div class="stat-meta">{{ anomaly_count }} flagged anomalies</div></div>
+</div>
+
+<div class="grid grid-4 mt">
+  <div class="card stat-card small"><div class="stat-label">Critical</div><div class="stat-value critical">{{ critical }}</div><div class="stat-meta">Level 5</div></div>
+  <div class="card stat-card small"><div class="stat-label">High</div><div class="stat-value high">{{ high }}</div><div class="stat-meta">Level 4</div></div>
+  <div class="card stat-card small"><div class="stat-label">Medium</div><div class="stat-value medium">{{ medium }}</div><div class="stat-meta">Level 3</div></div>
+  <div class="card stat-card small"><div class="stat-label">Low / Info</div><div class="stat-value low">{{ low }}</div><div class="stat-meta">Levels 1-2</div></div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Severity Distribution</div><div class="card-sub">Alerts by assessed severity label (from DB)</div></div></div>
+    <div class="chart-wrap"><canvas id="severityChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><div><div class="card-title">Threat Categories</div><div class="card-sub">Anomaly classifications (from DB)</div></div></div>
+    <div class="chart-wrap"><canvas id="threatChart"></canvas></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">Recent Security Alerts</div><div class="card-sub">Latest detection outputs requiring review</div></div>
+      <a class="btn btn-ghost btn-small" href="{% url 'alerts_list' %}">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Alert</th><th>Aircraft</th><th>Threat</th><th>Severity</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for a in recent_alerts %}
+          <tr>
+            <td><a class="link" href="{% url 'alert_detail' a.alert_id %}">{{ a.alert_id }}</a></td>
+            <td>{{ a.aircraft.icao24 }}</td>
+            <td>{{ a.threat_category }}</td>
+            <td><span class="badge sev-{{ a.severity_level }}">{{ a.severity_label }} ({{ a.severity_score }})</span></td>
+            <td><span class="badge status-{{ a.status }}">{{ a.get_status_display }}</span></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="5" class="muted">No alerts yet. Upload/generate a dataset and run the pipeline.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div><div class="card-title">System Status</div><div class="card-sub">Pipeline and model state</div></div>
+      <a class="btn btn-ghost btn-small" href="{% url 'data_management' %}">Manage data</a>
+    </div>
+    <div class="kv">
+      <div class="kv-row"><span>Datasets loaded</span><strong>{{ datasets }}</strong></div>
+      <div class="kv-row"><span>Active model</span><strong>{% if active_model %}{{ active_model.name }} v{{ active_model.version }}{% else %}<span class="muted">None (train via pipeline)</span>{% endif %}</strong></div>
+      <div class="kv-row"><span>Algorithm</span><strong>{% if active_model %}{{ active_model.algorithm }}{% else %}-{% endif %}</strong></div>
+      <div class="kv-row"><span>Detection mode</span><strong>Offline / dataset replay</strong></div>
+      <div class="kv-row"><span>Decision policy</span><strong>Human review required</strong></div>
+    </div>
+    <div class="notice mt-sm">
+      <strong>Scope notice:</strong> AeroShield analyzes ADS-B surveillance records for anomaly indicators. It does not confirm attacks, does not connect to operational ATC systems, and does not take automatic operational actions.
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  const sev = {{ severity_dist_json|safe }};
+  const threat = {{ threat_dist_json|safe }};
+  makeDonut('severityChart', sev.map(x=>x.severity_label || 'Unknown'), sev.map(x=>x.count), ['#2ee6a6','#58a6ff','#f2cc60','#ff9f43','#ff5d73','#8b949e']);
+  makeBar('threatChart', threat.map(x=>x.threat_category || 'Unknown'), threat.map(x=>x.count), '#58a6ff');
+</script>
+{% endblock %}
